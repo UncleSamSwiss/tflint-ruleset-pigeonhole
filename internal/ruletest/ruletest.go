@@ -27,18 +27,32 @@ func (i Issue) String() string {
 		i.Range.Filename, i.Range.Start.Line, i.Range.Start.Column, i.Range.End.Line, i.Range.End.Column)
 }
 
+// Runner returns a test runner over files whose expressions evaluate like in TFLint
+// (locals, functions, unknown variables): see runner. Issues land in the returned
+// helper.Runner.
+func Runner(t *testing.T, files map[string]string) (tflint.Runner, *helper.Runner) {
+	t.Helper()
+	base := helper.TestRunner(t, files)
+	r, err := newRunner(base)
+	if err != nil {
+		t.Fatalf("test runner: %s", err)
+	}
+	return r, base
+}
+
 // Run runs rule against files (which may contain a ".tflint.hcl" with `rule` blocks)
 // and returns the emitted issues. The file names become the issues' filenames, so
-// "modules/x/main.tf" simulates a file in a subdirectory.
+// "modules/x/main.tf" simulates a file in a subdirectory. Expressions evaluate like
+// in TFLint (locals, functions, unknown variables): see Runner.
 //
 // helper.TestRunner never calls the RuleSet's ApplyGlobalConfig/ApplyConfig: tests
 // that depend on which rules are enabled call them on the RuleSet first.
 func Run(t *testing.T, rule tflint.Rule, files map[string]string) ([]Issue, error) {
 	t.Helper()
-	runner := helper.TestRunner(t, files)
+	runner, base := Runner(t, files)
 	err := rule.Check(runner)
-	got := make([]Issue, 0, len(runner.Issues))
-	for _, i := range runner.Issues {
+	got := make([]Issue, 0, len(base.Issues))
+	for _, i := range base.Issues {
 		got = append(got, Issue{
 			Rule:     i.Rule.Name(),
 			Severity: i.Rule.Severity(),

@@ -8,6 +8,7 @@ require (
 	github.com/gertd/go-pluralize v0.2.1
 	github.com/hashicorp/hcl/v2 v2.25.0
 	github.com/terraform-linters/tflint-plugin-sdk v0.25.0
+	github.com/zclconf/go-cty-yaml v1.2.0
 )
 
 require (

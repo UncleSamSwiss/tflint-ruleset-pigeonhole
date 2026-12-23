@@ -145,6 +145,9 @@ func (r *ResourceFileRule) Check(runner tflint.Runner) error {
 	}
 	for _, block := range content.Blocks {
 		typ, name := block.Labels[0], block.Labels[1]
+		if block.Type == "resource" && isManifestType(typ) && r.ruleEnabled(ManifestFileRuleName) {
+			continue // owned by pigeonhole_manifest_file (ADR-0002)
+		}
 		allowed, ok, err := settings.allowedFiles(block.Type, typ, name)
 		if err != nil {
 			return fmt.Errorf("%s: %s %q %q: %w", r.Name(), block.Type, typ, name, err)

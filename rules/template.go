@@ -48,9 +48,10 @@ func parseFileTemplate(format string) (*fileTemplate, error) {
 	return &fileTemplate{tmpl: tmpl}, nil
 }
 
-// render returns the filename for data. It must be a plain file name, without glob
-// characters, so it can be used as a pattern that matches only itself.
-func (t *fileTemplate) render(data fileTemplateData) (string, error) {
+// render returns the filename for data (fileTemplateData, or a rule's own struct such
+// as manifestTemplateData). It must be a plain file name, without glob characters, so
+// it can be used as a pattern that matches only itself.
+func (t *fileTemplate) render(data any) (string, error) {
 	var sb strings.Builder
 	if err := t.tmpl.Execute(&sb, data); err != nil {
 		return "", err
