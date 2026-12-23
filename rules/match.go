@@ -28,7 +28,7 @@ func parsePatterns(patterns []string) (Patterns, error) {
 // Match reports whether the basename of filename (a path as TFLint reports it, e.g.
 // a DefRange.Filename) matches any of the patterns.
 func (p Patterns) Match(filename string) bool {
-	base := path.Base(filepath.ToSlash(filename))
+	base := baseName(filename)
 	for _, pattern := range p {
 		if ok, _ := path.Match(pattern, base); ok {
 			return true
@@ -39,3 +39,6 @@ func (p Patterns) Match(filename string) bool {
 
 // String lists the patterns for messages: "a.tf, b*.tf".
 func (p Patterns) String() string { return strings.Join(p, ", ") }
+
+// baseName is the basename of filename, a path as TFLint reports it.
+func baseName(filename string) string { return path.Base(filepath.ToSlash(filename)) }

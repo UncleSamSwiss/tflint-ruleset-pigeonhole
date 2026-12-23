@@ -32,6 +32,7 @@ func NewRuleSet(version string) *RuleSet {
 	return newRuleSet(version,
 		NewBlockFileRule(),
 		NewChildModuleDirRule(),
+		NewResourceFileRule(),
 	)
 }
 

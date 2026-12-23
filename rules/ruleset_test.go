@@ -19,8 +19,10 @@ func TestRuleSet_IsNamedPigeonholeAndPrefixesItsRules(t *testing.T) {
 		t.Errorf("version = %q, want 1.2.3", v)
 	}
 	names := rs.RuleNames()
-	if !slices.Contains(names, "pigeonhole_block_file") {
-		t.Errorf("rules %v do not include pigeonhole_block_file", names)
+	for _, want := range []string{"pigeonhole_block_file", "pigeonhole_resource_file"} {
+		if !slices.Contains(names, want) {
+			t.Errorf("rules %v do not include %s", names, want)
+		}
 	}
 }
 
@@ -55,5 +57,15 @@ func TestRuleSet_RuleBlockEnablesARule(t *testing.T) {
 	}})
 	if len(rs.EnabledRules) != 1 || rs.EnabledRules[0].Name() != "pigeonhole_block_file" {
 		t.Errorf("enabled rules = %v, want pigeonhole_block_file", rs.EnabledRules)
+	}
+}
+
+func TestRuleSet_ResourceFileIsEnabledOnlyByItsRuleBlock(t *testing.T) {
+	rs := rules.NewRuleSet("0.0.0")
+	applyConfig(t, rs, &tflint.Config{Rules: map[string]*tflint.RuleConfig{
+		"pigeonhole_resource_file": {Name: "pigeonhole_resource_file", Enabled: true},
+	}})
+	if len(rs.EnabledRules) != 1 || rs.EnabledRules[0].Name() != "pigeonhole_resource_file" {
+		t.Errorf("enabled rules = %v, want pigeonhole_resource_file", rs.EnabledRules)
 	}
 }
