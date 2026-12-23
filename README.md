@@ -342,13 +342,7 @@ The unit tests (`rules/`) run each rule on in-memory files, including the full r
 
 ### Releasing
 
-Push a tag `vX.Y.Z` (or `vX.Y.Z-rc.N` for a pre-release). The `release` workflow builds static binaries with GoReleaser, using the Go version from `go.mod` like CI, attests `checksums.txt` and the zips, and then publishes the release. To check the release layout locally:
-
-```sh
-goreleaser release --snapshot --clean && scripts/check-dist.sh
-```
-
-The full steps, including how to check that `tflint --init` installs and verifies a release, are in [docs/RELEASING.md](docs/RELEASING.md).
+Pushing a tag `vX.Y.Z` (or `vX.Y.Z-rc.N` for a pre-release) builds, attests and publishes a release. The steps, including how to check the release layout locally and that `tflint --init` installs and verifies a release, are in [docs/RELEASING.md](docs/RELEASING.md).
 
 ## License
 
