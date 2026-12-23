@@ -19,7 +19,7 @@ Tags with a pre-release suffix (`v0.1.0-rc.1`) become GitHub pre-releases.
    goreleaser release --snapshot --clean && scripts/check-dist.sh
    ```
 
-   Without `GOTOOLCHAIN`, GoReleaser builds with whatever Go is installed, and the check fails on the toolchain (newer Go also breaks the SDK's gRPC dependency, see #1).
+   Without `GOTOOLCHAIN`, GoReleaser builds with whatever Go is installed, and the check fails on the toolchain.
 3. Update the fallback `version` in `main.go` to the version you release. The release build overrides it with the tag (`-X main.version`), so this only matters for `make build`.
 4. Tag and push. Only maintainers do this:
 

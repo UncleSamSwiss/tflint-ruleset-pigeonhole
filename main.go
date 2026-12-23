@@ -8,7 +8,7 @@ import (
 	"github.com/UncleSamSwiss/tflint-ruleset-pigeonhole/rules"
 )
 
-// version is overridden at release time via -ldflags "-X main.version=...".
+// version is overridden at release time via -ldflags.
 var version = "0.1.0"
 
 func main() {

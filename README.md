@@ -329,18 +329,26 @@ Pigeonhole doesn't check the order of blocks or attributes within a file, or com
 
 ## Development
 
-Go is pinned to 1.25.x by the `toolchain` line in `go.mod` (newer Go breaks the SDK's gRPC dependency); build with `CGO_ENABLED=0`.
+Go is pinned to 1.25 by the `toolchain` line in `go.mod`: `golang.org/x/net` before v0.58.0, which the SDK's gRPC dependency pulls in, doesn't build with newer Go.
 
 ```sh
-make test     # unit tests, plus the end-to-end tests if tflint is on PATH
-make e2e      # end-to-end tests only, failing if tflint is missing
+make test     # unit tests, plus end-to-end tests if tflint is on PATH
+make e2e      # end-to-end tests only (e2e/, harness in internal/e2etest); requires tflint
 make build
 make install  # build and copy into ~/.tflint.d/plugins
 ```
 
 The unit tests (`rules/`) run each rule on in-memory files, including the full resource and Manifest name corpora. The end-to-end tests (`e2e/`, harness in `internal/e2etest`) build the plugin and run the real `tflint` with a plain run, `--chdir` and `--recursive` over the fixture trees in `testdata/e2e/`.
 
-Releases are described in [docs/RELEASING.md](docs/RELEASING.md).
+### Releasing
+
+Push a tag `vX.Y.Z` (or `vX.Y.Z-rc.N` for a pre-release). The `release` workflow builds static binaries with GoReleaser, using the Go version from `go.mod` like CI, attests `checksums.txt` and the zips, and then publishes the release. To check the release layout locally:
+
+```sh
+goreleaser release --snapshot --clean && scripts/check-dist.sh
+```
+
+The full steps, including how to check that `tflint --init` installs and verifies a release, are in [docs/RELEASING.md](docs/RELEASING.md).
 
 ## License
 

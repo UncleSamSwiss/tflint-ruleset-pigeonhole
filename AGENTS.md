@@ -1,12 +1,14 @@
+# AGENTS.md
+
 ## Agent skills
 
 ### Issue tracker
 
-Issues are tracked in GitHub Issues on UncleSamSwiss/tflint-ruleset-pigeonhole (via `gh`). See `docs/agents/issue-tracker.md`.
+Issues are tracked in GitHub Issues (UncleSamSwiss/tflint-ruleset-pigeonhole) via the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
-Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+Default canonical labels: needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix. See `docs/agents/triage-labels.md`.
 
 ### Domain docs
 
