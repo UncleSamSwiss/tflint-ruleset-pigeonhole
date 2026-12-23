@@ -1,0 +1,4 @@
+# don't track built binary
+/tflint-ruleset-pigeonhole
+/tflint-ruleset-pigeonhole.exe
+/dist/
