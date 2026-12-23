@@ -340,6 +340,8 @@ make install  # build and copy into ~/.tflint.d/plugins
 
 The unit tests (`rules/`) run each rule on in-memory files, including the full resource and Manifest name corpora. The end-to-end tests (`e2e/`, harness in `internal/e2etest`) build the plugin and run the real `tflint` with a plain run, `--chdir` and `--recursive` over the fixture trees in `testdata/e2e/`.
 
+The `main` ruleset requires the `build` checks (`ubuntu-latest`, `windows-latest`, `release-snapshot`) before a PR can merge; admins can bypass it. Bot PRs merge on their own through GitHub's auto-merge: `.github/workflows/automerge.yml` turns it on for Dependabot PRs. PRs that change `.github/workflows/` (the github-actions updates) can only be merged with an `AUTOMERGE_TOKEN` secret: a fine-grained token with Contents, Pull requests and Workflows write access to this repo, added as both an Actions and a Dependabot secret. Without it, those PRs stay open for a manual merge.
+
 ### Releasing
 
 Pushing a tag `vX.Y.Z` (or `vX.Y.Z-rc.N` for a pre-release) builds, attests and publishes a release. The steps, including how to check the release layout locally and that `tflint --init` installs and verifies a release, are in [docs/RELEASING.md](docs/RELEASING.md).
