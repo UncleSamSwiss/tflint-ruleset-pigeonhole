@@ -19,6 +19,16 @@ type fileTemplate struct {
 type fileTemplateData struct {
 	Type string
 	Name string
+	// Provider is the provider name: the type prefix before the first _, or the whole
+	// type if there is none (azurerm_client_config → azurerm, http → http).
+	Provider string
+}
+
+// providerName returns the provider name of a resource or data source type. Aliases and
+// the provider meta-argument are ignored (ADR-0001).
+func providerName(typ string) string {
+	provider, _, _ := strings.Cut(typ, "_")
+	return provider
 }
 
 // pluralizer builds regex tables on creation, so it is shared.
