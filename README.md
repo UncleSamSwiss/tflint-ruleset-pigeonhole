@@ -23,6 +23,21 @@ rule "pigeonhole_block_file" {
 }
 ```
 
+### `pigeonhole_child_module_dir`
+
+Each child module (a `module` block whose `source` starts with `./` or `../`) must be in `<calling module dir>/<parent_dir>/<name>`, exactly one level below `parent_dir`. `<name>` can be any directory name, so several `module` blocks can share one child module. Registry, git and other remote sources are ignored. Issues are reported at the `source` attribute.
+
+```hcl
+rule "pigeonhole_child_module_dir" {
+  enabled            = true
+  severity           = "error"   # default; or "warning", "notice"
+  parent_dir         = "modules" # default
+  require_own_parent = true      # default
+}
+```
+
+With `require_own_parent = true` (strict), `parent_dir` must belong to the calling module: `./modules/x` passes, while `./x`, `./modules/a/b` and `../sibling/modules/x` are reported. With `false` (loose), the directory directly above the child module only has to be named `parent_dir`, so `../sibling/modules/x` passes, and so does `../x` from a module in `modules/`.
+
 ## Development
 
 Go is pinned to 1.25.x by the `toolchain` line in `go.mod` (newer Go breaks the SDK's gRPC dependency); build with `CGO_ENABLED=0`.
