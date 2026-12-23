@@ -23,6 +23,26 @@ rule "pigeonhole_block_file" {
 }
 ```
 
+### `pigeonhole_resource_file`
+
+Each `resource` block must be in the file named by `format`, a Go [`text/template`](https://pkg.go.dev/text/template) rendered with `.Type` and `.Name`. The default strips a trailing `_vN` from the type and pluralizes it, so `kubernetes_ingress_v1` goes in `kubernetes_ingresses.tf` (already-plural types such as `kubernetes_labels` stay as they are).
+
+Template functions: `plural` (pluralizes the last word), `trimSuffixRegex "<regex>"` (removes a match at the end), `snake` (`HTTPRoute-x` → `http_route_x`) and `lower`.
+
+`overrides` and `exclude` take Terraform-address keys: `type` or `type.name` (a `type.name` key wins over a `type` key). Override values are file names or globs, like `pigeonhole_block_file` patterns.
+
+```hcl
+rule "pigeonhole_resource_file" {
+  enabled   = true
+  severity  = "error" # default; or "warning", "notice"
+  format    = "{{ .Type | trimSuffixRegex \"_v[0-9]+$\" | plural }}.tf" # default
+  # format  = "{{ .Type }}.tf"            # one file per type
+  # format  = "{{ .Type }}_{{ .Name }}.tf" # one file per resource
+  overrides = { "helm_release.traefik" = "ingress.tf" }
+  exclude   = ["null_resource"]
+}
+```
+
 ## Development
 
 Go is pinned to 1.25.x by the `toolchain` line in `go.mod` (newer Go breaks the SDK's gRPC dependency); build with `CGO_ENABLED=0`.
