@@ -12,6 +12,10 @@ rule "pigeonhole_resource_file" {
 }
 
 rule "pigeonhole_manifest_file" {
-  enabled   = true
-  overrides = { "kubernetes_manifest.dynamic_crd" = "crds.tf" }
+  enabled = true
+  overrides = {
+    "kubernetes_manifest.dynamic_crd" = "crds.tf"
+    "kubectl_manifest.dynamic_crd"    = "crds.tf"
+    "kubectl_manifest.monitoring"     = "monitoring.tf"
+  }
 }

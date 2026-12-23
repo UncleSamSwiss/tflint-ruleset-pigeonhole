@@ -18,6 +18,26 @@ resource "kubernetes_manifest" "unknown" {
   }
 }
 
+# Its documents belong in different files and there is no override.
+resource "kubectl_manifest" "mixed" {
+  yaml_body = <<-YAML
+    apiVersion: cert-manager.io/v1
+    kind: Certificate
+    ---
+    apiVersion: cert-manager.io/v1
+    kind: ClusterIssuer
+  YAML
+}
+
+# yaml_body is unknown without a plan and there is no override.
+resource "kubectl_manifest" "dynamic" {
+  yaml_body = var.yaml
+}
+
+variable "yaml" {
+  type = string
+}
+
 variable "api_version" {
   type = string
 }

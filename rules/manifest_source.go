@@ -26,6 +26,7 @@ type manifestSource struct {
 // pigeonhole_manifest_file is enabled, pigeonhole_resource_file skips these types.
 var manifestSources = map[string]manifestSource{
 	"kubernetes_manifest": {attribute: "manifest", read: readKubernetesManifest},
+	"kubectl_manifest":    {attribute: "yaml_body", read: readKubectlManifest},
 }
 
 // isManifestType reports whether resources of type typ are owned by

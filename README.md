@@ -40,7 +40,7 @@ With `require_own_parent = true` (strict), `parent_dir` must belong to the calli
 
 ### `pigeonhole_manifest_file`
 
-Each `kubernetes_manifest` must be in the file named after its Manifest's API group and kind. With the default `format`, the group is taken from `apiVersion`, its top-level domain is dropped, the remaining labels are reversed and snake-cased, and the snake-cased kind is appended:
+Each `kubernetes_manifest` and `kubectl_manifest` must be in the file named after its Manifest's API group and kind. With the default `format`, the group is taken from `apiVersion`, its top-level domain is dropped, the remaining labels are reversed and snake-cased, and the snake-cased kind is appended:
 
 | apiVersion | kind | File |
 |---|---|---|
@@ -55,6 +55,8 @@ Snake-casing keeps acronyms together (`HTTPRoute` → `http_route`), turns `-` i
 
 `apiVersion` and `kind` are read from `manifest`, using the evaluated value first. Without a plan TFLint can't evaluate a map in which any value is unknown (e.g. `metadata = { namespace = var.namespace }`), so the rule then looks at the expression: in a literal `{ ... }` map, or in the `local.NAME` it refers to, `apiVersion` and `kind` are evaluated on their own. When they still can't be determined, the block is reported as unresolved ("cannot determine apiVersion/kind; add an override"), with the severity set by `unresolved` (default `warning`; `"ignore"` drops these reports) rather than by `severity`.
 
+For a `kubectl_manifest`, `apiVersion` and `kind` are read from the YAML in `yaml_body`, a heredoc or other string, or `yamlencode({ ... })`. The evaluated value is used first. When it is unknown and `yaml_body` is a literal `yamlencode(...)`, the argument is read like a `manifest` above, so `yamlencode({ apiVersion = "v1", kind = "ConfigMap", metadata = { namespace = var.namespace } })` still resolves. A heredoc with an unknown interpolation (e.g. `${var.namespace}`), a `var.*` or a `templatefile(...)` is unknown as a whole, so it is unresolved, as is YAML that isn't valid or a document without `apiVersion` or `kind`. A `yaml_body` can hold several documents separated by `---`, and empty ones are ignored. If every document maps to the same file, the block must be in that file. If they map to different files, the block is unresolved ("its documents belong in different files (a.tf, b.tf)") until an override names its file.
+
 `overrides` take `type.name` keys and name the file (or glob) of that block. An override always wins over the derived file name.
 
 While this rule is enabled, `pigeonhole_resource_file` leaves `kubernetes_manifest` and `kubectl_manifest` to it.
@@ -66,7 +68,10 @@ rule "pigeonhole_manifest_file" {
   format     = "{{ .GroupReversedSnake }}_{{ .KindSnake }}.tf" # default
   core_group = "core"    # default
   unresolved = "warning" # default; or "error", "notice", "ignore"
-  overrides  = { "kubernetes_manifest.dynamic_crd" = "k8s_apiextensions_custom_resource_definition.tf" }
+  overrides = {
+    "kubernetes_manifest.dynamic_crd" = "k8s_apiextensions_custom_resource_definition.tf"
+    "kubectl_manifest.monitoring"     = "monitoring.tf" # documents of several kinds
+  }
 }
 ```
 
