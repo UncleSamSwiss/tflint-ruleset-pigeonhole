@@ -17,17 +17,44 @@ const ResourceFileRuleName = "pigeonhole_resource_file"
 // kubernetes_ingress_v1 → kubernetes_ingresses.tf.
 const defaultResourceFormat = `{{ .Type | trimSuffixRegex "_v[0-9]+$" | plural }}.tf`
 
+// defaultDataFormat puts all of a provider's data sources in one file:
+// data "azurerm_client_config" → data_azurerm.tf (ADR-0001).
+const defaultDataFormat = `data_{{ .Provider }}.tf`
+
 // resourceFileConfig is the HCL shape of `rule "pigeonhole_resource_file" { ... }`.
 // Decoding is strict, so other rules that read this config (ADR-0002) use this type.
 type resourceFileConfig struct {
-	Format    string            `hclext:"format,optional"`
-	Overrides map[string]string `hclext:"overrides,optional"`
-	Exclude   []string          `hclext:"exclude,optional"`
-	Severity  string            `hclext:"severity,optional"`
+	Blocks     []string          `hclext:"blocks,optional"`
+	Format     string            `hclext:"format,optional"`
+	DataFormat string            `hclext:"data_format,optional"`
+	Overrides  map[string]string `hclext:"overrides,optional"`
+	Exclude    []string          `hclext:"exclude,optional"`
+	Severity   string            `hclext:"severity,optional"`
+}
+
+// defaultResourceFileBlocks is the default of `blocks`: the block kinds checked.
+var defaultResourceFileBlocks = []string{"resource", "data"}
+
+// checkedBlocks returns the block kinds the rule checks: `blocks`, or its default.
+func (c resourceFileConfig) checkedBlocks() []string {
+	if len(c.Blocks) == 0 {
+		return defaultResourceFileBlocks
+	}
+	return c.Blocks
+}
+
+// formatOptions maps each block kind `blocks` accepts to the option holding its format.
+var formatOptions = map[string]struct {
+	name     string
+	value    func(resourceFileConfig) string
+	fallback string
+}{
+	"resource": {"format", func(c resourceFileConfig) string { return c.Format }, defaultResourceFormat},
+	"data":     {"data_format", func(c resourceFileConfig) string { return c.DataFormat }, defaultDataFormat},
 }
 
 type resourceFileSettings struct {
-	// formats maps each checked block kind ("resource") to its filename format.
+	// formats maps each checked block kind ("resource", "data") to its filename format.
 	formats   map[string]*fileTemplate
 	overrides map[blockKey]Patterns
 	exclude   map[blockKey]bool
@@ -35,20 +62,22 @@ type resourceFileSettings struct {
 }
 
 // blockKey is a parsed key of `overrides` and `exclude`, which use Terraform address
-// style: "type" or "type.name" for a resource. name is "" for a type key.
+// style: "type" or "type.name" for a resource, "data.type" or "data.type.name" for a
+// data source. name is "" for a type key.
 type blockKey struct {
 	kind, typ, name string
 }
 
 func parseBlockKey(key string) (blockKey, error) {
 	parts := strings.Split(key, ".")
+	kind := "resource"
 	if parts[0] == "data" {
-		return blockKey{}, fmt.Errorf("key %q: data sources are not supported", key)
+		kind, parts = "data", parts[1:]
 	}
-	if len(parts) > 2 || slices.Contains(parts, "") {
-		return blockKey{}, fmt.Errorf(`key %q: must be "type" or "type.name"`, key)
+	if len(parts) == 0 || len(parts) > 2 || slices.Contains(parts, "") {
+		return blockKey{}, fmt.Errorf(`key %q: must be "type", "type.name", "data.type" or "data.type.name"`, key)
 	}
-	k := blockKey{kind: "resource", typ: parts[0]}
+	k := blockKey{kind: kind, typ: parts[0]}
 	if len(parts) == 2 {
 		k.name = parts[1]
 	}
@@ -65,12 +94,18 @@ func parseResourceFileConfig(raw resourceFileConfig) (*resourceFileSettings, err
 	if s.severity, err = parseSeverity(raw.Severity); err != nil {
 		return nil, err
 	}
-	format := raw.Format
-	if format == "" {
-		format = defaultResourceFormat
-	}
-	if s.formats["resource"], err = parseFileTemplate(format); err != nil {
-		return nil, fmt.Errorf(`"format": %w`, err)
+	for _, kind := range raw.checkedBlocks() {
+		option, ok := formatOptions[kind]
+		if !ok {
+			return nil, fmt.Errorf(`"blocks": unknown block type %q, must be "resource" or "data"`, kind)
+		}
+		format := option.value(raw)
+		if format == "" {
+			format = option.fallback
+		}
+		if s.formats[kind], err = parseFileTemplate(format); err != nil {
+			return nil, fmt.Errorf("%q: %w", option.name, err)
+		}
 	}
 	for key, file := range raw.Overrides {
 		k, err := parseBlockKey(key)
@@ -105,7 +140,7 @@ func (s *resourceFileSettings) allowedFiles(kind, typ, name string) (_ Patterns,
 			return p, true, nil
 		}
 	}
-	file, err := s.formats[kind].render(fileTemplateData{Type: typ, Name: name})
+	file, err := s.formats[kind].render(fileTemplateData{Type: typ, Name: name, Provider: providerName(typ)})
 	if err != nil {
 		return nil, false, err
 	}
