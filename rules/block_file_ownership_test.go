@@ -46,6 +46,47 @@ rule "pigeonhole_resource_file" {
 	}}, got)
 }
 
+// Even with pigeonhole_resource_file disabled, the Manifests belong to
+// pigeonhole_manifest_file alone; other resources are still pigeonhole_block_file's.
+func TestBlockFile_LeavesManifestsToManifestFileWhileItIsEnabled(t *testing.T) {
+	got := runEnabledRules(t, map[string]string{
+		".tflint.hcl": blockFileConfig(`files = { resource = ["resources.tf"] }`) + `
+rule "pigeonhole_manifest_file" {
+  enabled = true
+}`,
+		"main.tf": `resource "kubernetes_manifest" "issuer" {
+  manifest = {
+    apiVersion = "cert-manager.io/v1"
+    kind       = "ClusterIssuer"
+  }
+}
+resource "kubectl_manifest" "cert" {
+  yaml_body = <<-YAML
+    apiVersion: cert-manager.io/v1
+    kind: Certificate
+  YAML
+}
+resource "null_resource" "a" {}
+`,
+	}, blockFile, rules.ManifestFileRuleName)
+	ruletest.AssertIssues(t, []ruletest.Issue{{
+		Rule:     rules.ManifestFileRuleName,
+		Severity: tflint.ERROR,
+		Message:  `kubernetes_manifest "issuer" must be in cert_manager_cluster_issuer.tf`,
+		Range:    ruletest.Range("main.tf", 1, 1, 40),
+	}, {
+		Rule:     rules.ManifestFileRuleName,
+		Severity: tflint.ERROR,
+		Message:  `kubectl_manifest "cert" must be in cert_manager_certificate.tf`,
+		Range:    ruletest.Range("main.tf", 7, 1, 35),
+	}, {
+		Rule:     blockFile,
+		Severity: tflint.ERROR,
+		Message:  "resource block must be in one of: resources.tf",
+		Range:    ruletest.Range("main.tf", 13, 1, 29),
+	}}, got)
+}
+
 const resourceAndDataFiles = `files = {
   resource = ["resources.tf"]
   data     = ["data.tf"]

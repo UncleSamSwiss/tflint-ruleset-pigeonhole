@@ -67,8 +67,8 @@ func parseManifestFileConfig(raw manifestFileConfig) (*manifestFileSettings, err
 		if len(parts) != 2 || slices.Contains(parts, "") {
 			return nil, fmt.Errorf(`"overrides": key %q: must be "type.name"`, key)
 		}
-		if s.overrides[key], err = parsePatterns([]string{file}); err != nil {
-			return nil, fmt.Errorf(`"overrides": %s: %w`, key, err)
+		if s.overrides[key], err = parseOverride(key, file); err != nil {
+			return nil, err
 		}
 	}
 	return s, nil
@@ -132,13 +132,9 @@ func NewManifestFileRule() *ManifestFileRule {
 // Check reports every Manifest resource outside its target file, and every one whose
 // target file can't be determined.
 func (r *ManifestFileRule) Check(runner tflint.Runner) error {
-	var raw manifestFileConfig
-	if err := runner.DecodeRuleConfig(r.Name(), &raw); err != nil {
-		return fmt.Errorf("%s: %w", r.Name(), err)
-	}
-	settings, err := parseManifestFileConfig(raw)
+	settings, err := loadSettings(runner, r.Name(), parseManifestFileConfig)
 	if err != nil {
-		return fmt.Errorf("%s: %w", r.Name(), err)
+		return err
 	}
 
 	body := &hclext.BodySchema{}

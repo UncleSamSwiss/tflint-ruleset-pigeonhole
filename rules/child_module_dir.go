@@ -65,13 +65,9 @@ func NewChildModuleDirRule() *ChildModuleDirRule {
 // Check reports every Child module that is not in <parent_dir>/<name>, at its source
 // attribute. Remote sources are ignored.
 func (r *ChildModuleDirRule) Check(runner tflint.Runner) error {
-	var raw childModuleDirConfig
-	if err := runner.DecodeRuleConfig(r.Name(), &raw); err != nil {
-		return fmt.Errorf("%s: %w", r.Name(), err)
-	}
-	settings, err := parseChildModuleDirConfig(raw)
+	settings, err := loadSettings(runner, r.Name(), parseChildModuleDirConfig)
 	if err != nil {
-		return fmt.Errorf("%s: %w", r.Name(), err)
+		return err
 	}
 
 	content, err := runner.GetModuleContent(&hclext.BodySchema{
@@ -95,7 +91,7 @@ func (r *ChildModuleDirRule) Check(runner tflint.Runner) error {
 		}
 		var msg string
 		if settings.requireOwnParent {
-			if settings.allowsOwn(source) {
+			if settings.allowsStrict(source) {
 				continue
 			}
 			msg = fmt.Sprintf("child module %q must be in ./%s/<name>", source, settings.parentDir)
@@ -104,7 +100,7 @@ func (r *ChildModuleDirRule) Check(runner tflint.Runner) error {
 			if err != nil {
 				return err
 			}
-			if settings.allowsAny(callerDir, source) {
+			if settings.allowsLoose(callerDir, source) {
 				continue
 			}
 			msg = fmt.Sprintf("child module %q must be in a directory named %s", source, settings.parentDir)
@@ -116,16 +112,16 @@ func (r *ChildModuleDirRule) Check(runner tflint.Runner) error {
 	return nil
 }
 
-// allowsOwn reports whether a Child module source, relative to its Calling module, is
+// allowsStrict reports whether a Child module source, relative to its Calling module, is
 // <parent_dir>/<name> (strict mode).
-func (s *childModuleDirSettings) allowsOwn(source string) bool {
+func (s *childModuleDirSettings) allowsStrict(source string) bool {
 	rest, ok := strings.CutPrefix(path.Clean(source), s.parentDir+"/")
 	return ok && rest != "" && !strings.Contains(rest, "/")
 }
 
-// allowsAny reports whether the directory directly above the Child module that
+// allowsLoose reports whether the directory directly above the Child module that
 // source points to, from the absolute callerDir, is parent_dir (loose mode).
-func (s *childModuleDirSettings) allowsAny(callerDir, source string) bool {
+func (s *childModuleDirSettings) allowsLoose(callerDir, source string) bool {
 	target := filepath.ToSlash(filepath.Join(callerDir, filepath.FromSlash(source)))
 	return strings.HasSuffix(path.Dir(target), "/"+s.parentDir)
 }

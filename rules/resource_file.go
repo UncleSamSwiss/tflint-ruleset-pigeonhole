@@ -112,8 +112,8 @@ func parseResourceFileConfig(raw resourceFileConfig) (*resourceFileSettings, err
 		if err != nil {
 			return nil, fmt.Errorf(`"overrides": %w`, err)
 		}
-		if s.overrides[k], err = parsePatterns([]string{file}); err != nil {
-			return nil, fmt.Errorf(`"overrides": %s: %w`, key, err)
+		if s.overrides[k], err = parseOverride(key, file); err != nil {
+			return nil, err
 		}
 	}
 	for _, key := range raw.Exclude {
@@ -160,13 +160,13 @@ func NewResourceFileRule() *ResourceFileRule {
 
 // Check reports every resource outside its target file.
 func (r *ResourceFileRule) Check(runner tflint.Runner) error {
-	var raw resourceFileConfig
-	if err := runner.DecodeRuleConfig(r.Name(), &raw); err != nil {
-		return fmt.Errorf("%s: %w", r.Name(), err)
-	}
-	settings, err := parseResourceFileConfig(raw)
+	settings, err := loadSettings(runner, r.Name(), parseResourceFileConfig)
 	if err != nil {
-		return fmt.Errorf("%s: %w", r.Name(), err)
+		return err
+	}
+	owned, err := r.ownedElsewhere(runner)
+	if err != nil {
+		return err
 	}
 
 	schema := &hclext.BodySchema{}
@@ -180,8 +180,8 @@ func (r *ResourceFileRule) Check(runner tflint.Runner) error {
 	}
 	for _, block := range content.Blocks {
 		typ, name := block.Labels[0], block.Labels[1]
-		if block.Type == "resource" && isManifestType(typ) && r.ruleEnabled(ManifestFileRuleName) {
-			continue // owned by pigeonhole_manifest_file (ADR-0002)
+		if owned.owns(block.Type, typ) {
+			continue
 		}
 		allowed, ok, err := settings.allowedFiles(block.Type, typ, name)
 		if err != nil {

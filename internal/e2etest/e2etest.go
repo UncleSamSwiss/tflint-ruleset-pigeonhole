@@ -199,6 +199,30 @@ func Run(t *testing.T, repo, dir string, args ...string) []Issue {
 	return issues
 }
 
+// AssertEveryInvocation runs one subtest per way of invoking tflint on repo, and
+// checks that each reports want: a plain run in each of modules (directories relative
+// to repo), --chdir to each of them, and --recursive from the repo root.
+func AssertEveryInvocation(t *testing.T, repo string, modules []string, want []Issue) {
+	t.Helper()
+	t.Run("plain run in each module", func(t *testing.T) {
+		var got []Issue
+		for _, m := range modules {
+			got = append(got, Run(t, repo, m)...)
+		}
+		AssertIssues(t, want, got)
+	})
+	t.Run("--chdir to each module", func(t *testing.T) {
+		var got []Issue
+		for _, m := range modules {
+			got = append(got, Run(t, repo, "", "--chdir="+m)...)
+		}
+		AssertIssues(t, want, got)
+	})
+	t.Run("--recursive from the repo root", func(t *testing.T) {
+		AssertIssues(t, want, Run(t, repo, "", "--recursive"))
+	})
+}
+
 // AssertIssues fails the test unless got equals want, ignoring order but not duplicates.
 func AssertIssues(t *testing.T, want, got []Issue) {
 	t.Helper()

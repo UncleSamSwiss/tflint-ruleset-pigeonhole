@@ -23,17 +23,17 @@ type manifestSource struct {
 }
 
 // manifestSources maps each Manifest resource type to its source. While
-// pigeonhole_manifest_file is enabled, pigeonhole_resource_file skips these types.
+// pigeonhole_manifest_file is enabled, the other rules skip these types.
 var manifestSources = map[string]manifestSource{
 	"kubernetes_manifest": {attribute: "manifest", read: readKubernetesManifest},
 	"kubectl_manifest":    {attribute: "yaml_body", read: readKubectlManifest},
 }
 
 // isManifestType reports whether resources of type typ are owned by
-// pigeonhole_manifest_file while it is enabled (ADR-0002), whether or not it can read
-// them yet.
+// pigeonhole_manifest_file while it is enabled (ADR-0002).
 func isManifestType(typ string) bool {
-	return typ == "kubernetes_manifest" || typ == "kubectl_manifest"
+	_, ok := manifestSources[typ]
+	return ok
 }
 
 // readKubernetesManifest reads `manifest = { apiVersion = ..., kind = ... }`.

@@ -15,22 +15,5 @@ import (
 func TestExampleConfigLintsAConformingTreeCleanly(t *testing.T) {
 	repo := e2etest.Repo(t, "testdata/e2e/example_config")
 	modules := []string{"root", "root/modules/network"}
-
-	t.Run("plain run in each module", func(t *testing.T) {
-		var got []e2etest.Issue
-		for _, m := range modules {
-			got = append(got, e2etest.Run(t, repo, m)...)
-		}
-		e2etest.AssertIssues(t, nil, got)
-	})
-	t.Run("--chdir to each module", func(t *testing.T) {
-		var got []e2etest.Issue
-		for _, m := range modules {
-			got = append(got, e2etest.Run(t, repo, "", "--chdir="+m)...)
-		}
-		e2etest.AssertIssues(t, nil, got)
-	})
-	t.Run("--recursive from the repo root", func(t *testing.T) {
-		e2etest.AssertIssues(t, nil, e2etest.Run(t, repo, "", "--recursive"))
-	})
+	e2etest.AssertEveryInvocation(t, repo, modules, nil)
 }

@@ -77,22 +77,16 @@ func NewBlockFileRule() *BlockFileRule {
 
 // Check reports every block of a configured type that is outside its allowed files.
 func (r *BlockFileRule) Check(runner tflint.Runner) error {
-	var raw blockFileConfig
-	if err := runner.DecodeRuleConfig(r.Name(), &raw); err != nil {
-		return fmt.Errorf("%s: %w", r.Name(), err)
-	}
-	settings, err := parseBlockFileConfig(raw)
+	settings, err := loadSettings(runner, r.Name(), parseBlockFileConfig)
 	if err != nil {
-		return fmt.Errorf("%s: %w", r.Name(), err)
+		return err
 	}
-	// While pigeonhole_resource_file is enabled, it owns the block kinds in its
-	// `blocks` (ADR-0002).
-	if r.ruleEnabled(ResourceFileRuleName) {
-		var owner resourceFileConfig
-		if err := runner.DecodeRuleConfig(ResourceFileRuleName, &owner); err != nil {
-			return fmt.Errorf("%s: %w", ResourceFileRuleName, err)
-		}
-		for _, kind := range owner.checkedBlocks() {
+	owned, err := r.ownedElsewhere(runner)
+	if err != nil {
+		return err
+	}
+	for kind := range settings.files {
+		if owned.ownsKind(kind) {
 			delete(settings.files, kind)
 		}
 	}
@@ -110,6 +104,13 @@ func (r *BlockFileRule) Check(runner tflint.Runner) error {
 		return err
 	}
 	for _, block := range content.Blocks {
+		var typ string
+		if len(block.Labels) > 0 {
+			typ = block.Labels[0]
+		}
+		if owned.owns(block.Type, typ) {
+			continue
+		}
 		allowed := settings.files[block.Type]
 		if allowed.Match(block.DefRange.Filename) {
 			continue

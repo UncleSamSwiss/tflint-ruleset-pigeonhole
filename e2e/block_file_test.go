@@ -26,23 +26,7 @@ func TestBlockFileIsTheSameHoweverTflintIsInvoked(t *testing.T) {
 	}
 	modules := []string{"root", "root/modules/network", "root/modules/network/subnet"}
 
-	t.Run("plain run in each module", func(t *testing.T) {
-		var got []e2etest.Issue
-		for _, m := range modules {
-			got = append(got, e2etest.Run(t, repo, m)...)
-		}
-		e2etest.AssertIssues(t, want, got)
-	})
-	t.Run("--chdir to each module", func(t *testing.T) {
-		var got []e2etest.Issue
-		for _, m := range modules {
-			got = append(got, e2etest.Run(t, repo, "", "--chdir="+m)...)
-		}
-		e2etest.AssertIssues(t, want, got)
-	})
-	t.Run("--recursive from the repo root", func(t *testing.T) {
-		e2etest.AssertIssues(t, want, e2etest.Run(t, repo, "", "--recursive"))
-	})
+	e2etest.AssertEveryInvocation(t, repo, modules, want)
 	t.Run("--chdir --recursive", func(t *testing.T) {
 		e2etest.AssertIssues(t, want, e2etest.Run(t, repo, "", "--chdir=root", "--recursive"))
 	})

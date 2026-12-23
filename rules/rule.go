@@ -14,8 +14,8 @@ type baseRule struct {
 
 func (r *baseRule) joinRuleSet(s *ruleSetState) { r.ruleSet = s }
 
-// ruleEnabled reports whether the named rule of the same RuleSet is enabled. Use it
-// to skip blocks that another enabled rule owns (ADR-0002).
+// ruleEnabled reports whether the named rule of the same RuleSet is enabled. To skip
+// blocks that another enabled rule owns (ADR-0002), use ownedElsewhere.
 func (r *baseRule) ruleEnabled(name string) bool {
 	return r.ruleSet != nil && r.ruleSet.enabled[name]
 }

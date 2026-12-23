@@ -82,6 +82,9 @@ var manifestCorpus = []struct{ apiVersion, kind, file string }{
 }
 
 func TestManifestFile_DefaultFormatPassesTheCorpusExactly(t *testing.T) {
+	if len(manifestCorpus) != 13 {
+		t.Fatalf("corpus has %d entries, want 13", len(manifestCorpus))
+	}
 	for _, c := range manifestCorpus {
 		t.Run(c.apiVersion+" "+c.kind, func(t *testing.T) {
 			src := literalManifest("m", c.apiVersion, c.kind)

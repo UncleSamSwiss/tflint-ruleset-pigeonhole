@@ -104,11 +104,11 @@ modules/network/            a Child module, following the same convention
 - **Opt-in.** Every rule is disabled by default, also when the plugin is enabled. File placement is a team convention, so nothing is imposed until you enable a rule ([ADR-0002](docs/adr/0002-opt-in-rules-single-owner.md)).
 - **`severity`.** Every rule takes `severity = "error" | "warning" | "notice"`, defaulting to `"error"`. TFLint core can't change a rule's severity in config, so each rule reads this option itself. TFLint's JSON output shows `notice` as `info`.
 - **One rule per block.** Each block is checked by at most one rule, so a misplaced block is reported once ([ADR-0002](docs/adr/0002-opt-in-rules-single-owner.md)):
-  - while `pigeonhole_manifest_file` is enabled, it owns `kubernetes_manifest` and `kubectl_manifest`, and `pigeonhole_resource_file` skips them;
+  - while `pigeonhole_manifest_file` is enabled, it owns `kubernetes_manifest` and `kubectl_manifest`, and the other rules skip them;
   - while `pigeonhole_resource_file` is enabled, it owns the block kinds in its `blocks` (by default `resource` and `data`), and `pigeonhole_block_file` skips them, even if its `files` lists them;
   - `pigeonhole_block_file` checks what is left.
 
-  An option that names a block another rule owns (for example `files = { resource = [...] }` while `pigeonhole_resource_file` checks resources) is ignored, not an error. One gap: `pigeonhole_block_file` only defers to `pigeonhole_resource_file`. If you list `resource` in its `files` and enable `pigeonhole_manifest_file` without `pigeonhole_resource_file`, Manifests are checked by both.
+  An option that names a block another rule owns (for example `files = { resource = [...] }` while `pigeonhole_resource_file` checks resources) is ignored, not an error.
 - **File patterns.** Wherever an option takes a file (`files`, `overrides`), it accepts an exact name or a glob, matched against the file's **basename** only, case-sensitively, with Go [`path.Match`](https://pkg.go.dev/path#Match) (`*`, `?`, `[...]`). So `providers*.tf` allows `providers.tf` and `providers.network.tf`. A pattern containing `/` or a malformed glob is a config error.
 - **Messages name the target file** (or the allowed files), so you know where to move the block.
 - **Modules.** Each module is checked when TFLint lints its own directory: run TFLint in each module, or use `--recursive`. A block with `count` or `for_each` is reported once, not once per instance, and `count = 0` blocks are checked too. Issues can be silenced with `# tflint-ignore: <rule>` as usual.
