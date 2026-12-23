@@ -10,6 +10,8 @@ Work in progress: see [#1](https://github.com/UncleSamSwiss/tflint-ruleset-pigeo
 
 Each configured top-level block type (`terraform`, `provider`, `module`, `output`, `variable`, `locals`, `data`, `moved`, `import`, `removed`, `check`, `ephemeral`, `resource`) must be in one of its allowed files. Patterns match the file's basename, case-sensitively, with Go [`path.Match`](https://pkg.go.dev/path#Match) globs; exact names work too. A block type without a `files` entry isn't checked.
 
+Each block is reported by one rule only. While `pigeonhole_resource_file` is enabled, it owns the block kinds in its `blocks` (by default `resource` and `data`), and `pigeonhole_block_file` skips them even if `files` lists them. When `pigeonhole_resource_file` is disabled, or its `blocks` leaves a kind out (`blocks = ["resource"]` leaves `data`), `pigeonhole_block_file` checks that kind as configured.
+
 ```hcl
 rule "pigeonhole_block_file" {
   enabled  = true
