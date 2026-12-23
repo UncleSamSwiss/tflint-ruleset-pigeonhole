@@ -85,6 +85,17 @@ func (r *BlockFileRule) Check(runner tflint.Runner) error {
 	if err != nil {
 		return fmt.Errorf("%s: %w", r.Name(), err)
 	}
+	// While pigeonhole_resource_file is enabled, it owns the block kinds in its
+	// `blocks` (ADR-0002).
+	if r.ruleEnabled(ResourceFileRuleName) {
+		var owner resourceFileConfig
+		if err := runner.DecodeRuleConfig(ResourceFileRuleName, &owner); err != nil {
+			return fmt.Errorf("%s: %w", ResourceFileRuleName, err)
+		}
+		for _, kind := range owner.checkedBlocks() {
+			delete(settings.files, kind)
+		}
+	}
 	if len(settings.files) == 0 {
 		return nil
 	}
