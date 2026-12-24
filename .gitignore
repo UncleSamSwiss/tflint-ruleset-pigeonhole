@@ -2,3 +2,5 @@
 /tflint-ruleset-pigeonhole
 /tflint-ruleset-pigeonhole.exe
 /dist/
+# direnv's cache of the dev shell (.envrc)
+/.direnv/
