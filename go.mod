@@ -2,8 +2,6 @@ module github.com/UncleSamSwiss/tflint-ruleset-pigeonhole
 
 go 1.25.0
 
-toolchain go1.25.5
-
 require (
 	github.com/gertd/go-pluralize v0.2.1
 	github.com/hashicorp/hcl/v2 v2.26.0
